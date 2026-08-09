@@ -39,20 +39,29 @@ public theorem WireFamilyLen (k : ℕ) : (WireFamily k).length = k + 1
 public theorem WireFamilyGet (k : ℕ) (i : Fin (WireFamily k).length)
   : (WireFamily k).get i = QubitSpace := by simp
 
+@[simp]
+public theorem WireFamilyGetIndexing (k : ℕ) (i : Fin (WireFamily k).length)
+  : ((WireFamily k).get i).indexing = Fin 2 := by simp
+
 public noncomputable def hadamard' : BasisGateType (⨂ᵣ [QubitSpace]) (⨂ᵣ [QubitSpace]) := hadamard
 
 open BasisCircuitOverList
+
+instance {k : ℕ} : BEq ((WireFamily (k + 1)).get ⟨k + 1, (by simp)⟩).indexing where
+  beq := fun a b => by simp at a; simp at b; apply a == b
+
+noncomputable def QFT_submodule (n : ℕ) : BasisListCircuit :=
+  InductiveCircuit WireFamily baseCase ind n where
+  baseCase : BasisCircuitOverList (WireFamily 0) := Gate (hadamard')
+  ind (k : ℕ) (c : BasisCircuitOverList (WireFamily k)) : BasisCircuitOverList (WireFamily (k + 1))
+  :=    (HorizontalComp
+          (BasisCircuitListCoe (WireFamilyInduction k).symm (VerticalComp c IdWire))
+          (Gate (DirtyControlGate (WireFamily (k + 1)) (.mk (k + 1) (by simp)) (.mk 0 (by simp)) (fun b => by simp at b; apply if b == (1 : Fin 2) then rotation (k + 1) else (SyntacticGate.IdGate QubitSpace)))))
+          -- typechecking helped with the indices!
 
 noncomputable def QFT (n : ℕ) : BasisListCircuit :=
   InductiveCircuit WireFamily baseCase ind n where
   baseCase : BasisCircuitOverList (WireFamily 0) := Gate (hadamard')
   ind (k : ℕ) (c : BasisCircuitOverList (WireFamily k)) : BasisCircuitOverList (WireFamily (k + 1))
-  :=  HorizontalComp
-        (HorizontalComp
-          (BasisCircuitListCoe (WireFamilyInduction k).symm (VerticalComp c IdWire))
-          (Gate (DirtyControlGate (WireFamily (k + 1)) (.mk (k + 1) (by simp)) (.mk 0 (by simp)) (fun b => if b == 1 then rotation (k + 1) else (SyntacticGate.IdGate QubitSpace)))))
-          --(Gate (SingleQubitControlGate (k + 2) (.mk (k + 1) (by simp)) 0 (rotation (k + 1)))))
-          -- typechecking helped with the indices!
-
-
-        (VerticalComp IdWire c)
+  :=
+    HorizontalComp (QFT_submodule (k + 1)).circuit (VerticalComp IdWire c)

@@ -9,11 +9,13 @@ module
 
 
 public import QuantSem.QuantumLib.HilbertSpaces.Basic
+public import QuantSem.QuantumLib.Category.StrictQuantumCategory
 public import Mathlib.CategoryTheory.Monoidal.Category
 
 namespace SyntacticRegister
 
 open QuantumTypes
+open QuantumCategory
 open CategoryTheory
 
 /-
@@ -193,7 +195,6 @@ public noncomputable instance QuantumRegisterMonCat : MonoidalCategory QuantumRe
   rightUnitor_naturality := RightUnitorNaturality
   triangle := TriangleEquality
   pentagon := PentagonEquality
-
 
 public noncomputable abbrev QuantumRegister.MulTensor (I : Type) (H : I → QuantumRegister)
   : QuantumRegister :=
